@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: clinica-integrada-postgres
+    environment:
+      POSTGRES_DB: ${CLINICA_DB_NAME:-clinica_integrada}
+      POSTGRES_USER: ${CLINICA_DB_USERNAME:-clinica_app}
+      POSTGRES_PASSWORD: ${CLINICA_DB_PASSWORD:-clinica_dev}
+    ports:
+      - "${CLINICA_DB_PORT:-5432}:5432"
+    volumes:
+      - clinica_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  clinica_postgres_data:
