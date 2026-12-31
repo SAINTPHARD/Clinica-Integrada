@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // HashMap será usado para armazenar pacientes temporariamente nos testes.
 import java.util.HashMap;
-
+import java.util.List;
 // Map representa uma coleção de pares: chave e valor.
 import java.util.Map;
 
@@ -146,5 +146,17 @@ class CadastroPacienteServiceTest {
             // size() retorna o número de entradas do mapa.
             return pacientes.size();
         }
+
+		@Override
+		public List<Paciente> ListarTodos() {
+			// TODO Auto-generated method stub
+			return null;
+		}
+
+		@Override
+		public void excluirPorId(UUID id) {
+			// TODO Auto-generated method stub
+			
+		}
     }
 }

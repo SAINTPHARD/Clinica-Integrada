@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // O mapa associa cada paciente ao seu UUID. Optional representa o resultado da consulta.
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -95,5 +96,17 @@ public class ConsultaPacienteServiceTest {
             // Quando a chave não existe, ofNullable converte o null em Optional.empty().
             return Optional.ofNullable(pacientes.get(id));
         }
+
+		@Override
+		public List<Paciente> ListarTodos() {
+			// TODO Auto-generated method stub
+			return null;
+		}
+
+		@Override
+		public void excluirPorId(UUID id) {
+			// TODO Auto-generated method stub
+			
+		}
     }
 }
