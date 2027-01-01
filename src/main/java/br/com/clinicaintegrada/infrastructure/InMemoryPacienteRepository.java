@@ -40,7 +40,7 @@ public class InMemoryPacienteRepository implements PacienteRepository {
 	 * Retorna uma cópia em lista de todos os pacientes armazenados.
 	 */
 	@Override
-	public List<Paciente> ListarTodos() {
+	public List<Paciente> listarTodos() {
 		return new ArrayList<>(pacientes.values());
 	}
 

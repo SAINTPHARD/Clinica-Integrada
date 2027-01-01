@@ -13,7 +13,7 @@ public interface PacienteRepository {
 
     Optional<Paciente> buscarPorId(UUID id);
     
-    List<Paciente> ListarTodos();
+    List<Paciente> listarTodos();
 
 	void excluirPorId(UUID id);
 }

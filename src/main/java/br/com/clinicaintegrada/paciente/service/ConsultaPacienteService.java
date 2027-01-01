@@ -42,6 +42,6 @@ public class ConsultaPacienteService {
      * sem criar, alterar ou remover nenhum registro.
      */
     public List<Paciente> listarTodos() {
-        return pacienteRepository.ListarTodos();
+        return pacienteRepository.listarTodos();
     }
 }

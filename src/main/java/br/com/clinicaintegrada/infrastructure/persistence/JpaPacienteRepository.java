@@ -9,8 +9,8 @@ import br.com.clinicaintegrada.paciente.domain.PacienteRepository;
 
 /**
  * Implementação de {@link PacienteRepository} persistindo os dados no PostgreSQL via Spring Data JPA.
- * o Adaptador (Adapter) que implementa a interface PacienteRepository do seu domínio 
- * usando o SpringDataPacienteRepository
+ * Adaptador (Adapter) que implementa a interface PacienteRepository do domínio
+ * usando o SpringDataPacienteRepository.
  */
 public class JpaPacienteRepository implements PacienteRepository {
 
@@ -26,9 +26,7 @@ public class JpaPacienteRepository implements PacienteRepository {
      */
     @Override
     public Paciente salvar(Paciente paciente) {
-        PacienteEntity entity = PacienteEntity.fromDomain(paciente);
-        PacienteEntity salva = springDataRepository.save(entity);
-        return salva.toDomain();
+        return springDataRepository.save(paciente);
     }
 
     /**
@@ -36,18 +34,15 @@ public class JpaPacienteRepository implements PacienteRepository {
      */
     @Override
     public Optional<Paciente> buscarPorId(UUID id) {
-        return springDataRepository.findById(id)
-                .map(PacienteEntity::toDomain);
+        return springDataRepository.findById(id);
     }
 
     /**
      * CRUD: R (Read) - Leitura.
      */
     @Override
-    public List<Paciente> ListarTodos() {
-        return springDataRepository.findAll().stream()
-                .map(PacienteEntity::toDomain)
-                .toList();
+    public List<Paciente> listarTodos() {
+        return springDataRepository.findAll();
     }
 
     /**
