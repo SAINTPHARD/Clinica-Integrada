@@ -60,7 +60,6 @@ import jakarta.validation.Valid;
  * relacionadas ao cadastro de pacientes.
  *
  * Responsabilidades:
- *
  * - Receber requisições HTTP.
  * - Solicitar a validação dos dados de entrada.
  * - Encaminhar as operações aos serviços.
@@ -108,7 +107,7 @@ public class PacienteController {
     /**
      * POST /api/pacientes
      *
-     * Cadastra um novo paciente.
+     * Cadastra um novo paciente com todos os dados informados.
      */
     @PostMapping
     public ResponseEntity<PacienteResponse> cadastrar(
@@ -118,9 +117,14 @@ public class PacienteController {
 
     ) {
 
-        // Encaminha o nome validado ao serviço.
+        // Encaminha os dados validados ao serviço de cadastro.
         Paciente paciente = cadastroPacienteService.cadastrar(
-                request.nomeCompleto()
+                request.nomeCompleto(),
+                request.dataNascimento(),
+                request.sexo(),
+                request.telefone(),
+                request.email(),
+                request.endereco()
         );
 
         // Cria o endereço do novo recurso.
@@ -219,11 +223,16 @@ public class PacienteController {
 
     ) {
 
-        // Encaminha o ID e o novo nome ao serviço.
+        // Encaminha o ID e todos os novos dados ao serviço.
         Paciente pacienteAtualizado =
                 cadastroPacienteService.atualizar(
                         id,
-                        request.nomeCompleto()
+                        request.nomeCompleto(),
+                        request.dataNascimento(),
+                        request.sexo(),
+                        request.telefone(),
+                        request.email(),
+                        request.endereco()
                 );
 
         // Converte o paciente atualizado em DTO.
