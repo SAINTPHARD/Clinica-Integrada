@@ -1,162 +1,76 @@
 package br.com.clinicaintegrada.paciente.service;
 
-// Importa o método que compara o valor esperado com o valor obtido.
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
-// Importa o método que verifica se um valor não é nulo.
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-
-// Importa o método que verifica se uma exceção esperada foi lançada.
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
-// Importa o método que verifica se uma condição é verdadeira.
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// HashMap será usado para armazenar pacientes temporariamente nos testes.
-import java.util.HashMap;
-import java.util.List;
-// Map representa uma coleção de pares: chave e valor.
-import java.util.Map;
-
-// Optional representa um resultado que pode ou não existir.
-import java.util.Optional;
-
-// UUID será usado como identificador dos pacientes.
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
-// A anotação @Test identifica um método de teste do JUnit.
 import org.junit.jupiter.api.Test;
 
-// Importa a classe de domínio que representa um paciente.
+import br.com.clinicaintegrada.infrastructure.InMemoryPacienteRepository;
 import br.com.clinicaintegrada.paciente.domain.Paciente;
-
-// Importa o contrato que define operações do repositório de pacientes.
 import br.com.clinicaintegrada.paciente.domain.PacienteRepository;
 
-/**
- * Testa o comportamento do serviço de cadastro de pacientes.
- *
- * Esta classe usa um repositório em memória para executar os testes
- * sem conectar a aplicação ao PostgreSQL.
- */
+/** Testa a escrita sem depender do PostgreSQL. */
 class CadastroPacienteServiceTest {
 
-    /**
-     * Verifica se um paciente com nome válido recebe um identificador
-     * e é salvo no repositório.
-     */
+    private final PacienteRepository pacienteRepository = new InMemoryPacienteRepository();
+    private final CadastroPacienteService cadastroService = new CadastroPacienteService(pacienteRepository);
+
     @Test
     void deveCadastrarPacienteComNomeValido() {
-
-        // Cria uma implementação temporária do repositório.
-        RepositorioEmMemoria pacienteRepository =
-                new RepositorioEmMemoria();
-
-        // Entrega o repositório ao serviço pelo construtor.
-        CadastroPacienteService cadastroService =
-                new CadastroPacienteService(pacienteRepository);
-
-        // Executa a operação de cadastro com um nome fictício.
         Paciente cadastrado = cadastroService.cadastrar("João da Silva");
 
-        // Confirma que o serviço criou um identificador para o paciente.
         assertNotNull(cadastrado.getId());
-
-        // Confirma que o nome retornado corresponde ao nome cadastrado.
+        assertNotNull(cadastrado.getCriadoEm());
         assertEquals("João da Silva", cadastrado.getNomeCompleto());
-
-        // Confirma que o paciente pode ser encontrado pelo identificador.
-        assertTrue(
-                pacienteRepository.buscarPorId(cadastrado.getId()).isPresent()
-        );
+        assertTrue(pacienteRepository.buscarPorId(cadastrado.getId()).isPresent());
     }
 
-    /**
-     * Verifica se um nome formado apenas por espaços é rejeitado
-     * e se nenhum paciente é salvo nessa tentativa.
-     */
     @Test
     void deveRejeitarCadastroComNomeEmBranco() {
-
-        // Cria um repositório vazio para este teste.
-        RepositorioEmMemoria pacienteRepository =
-                new RepositorioEmMemoria();
-
-        // Cria o serviço usando o repositório de teste.
-        CadastroPacienteService cadastroService =
-                new CadastroPacienteService(pacienteRepository);
-
-        // Verifica se o cadastro inválido lança a exceção esperada.
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> cadastroService.cadastrar("   ")
-        );
-
-        // Confirma que a tentativa inválida não salvou nenhum paciente.
-        assertEquals(0, pacienteRepository.quantidadePacientes());
+        assertThrows(IllegalArgumentException.class, () -> cadastroService.cadastrar("   "));
+        assertTrue(pacienteRepository.listarTodos().isEmpty());
     }
 
-    /**
-     * Implementação simples de PacienteRepository usada somente nos testes.
-     *
-     * Os pacientes são guardados em memória enquanto o teste está sendo
-     * executado. Esta classe não grava informações no PostgreSQL.
-     */
-    private static class RepositorioEmMemoria implements PacienteRepository {
+    @Test
+    void deveAtualizarOsDadosPreservandoIdEDataDeCriacao() {
+        UUID id = UUID.randomUUID();
+        LocalDateTime criadoEm = LocalDateTime.of(2020, 1, 2, 10, 30);
+        pacienteRepository.salvar(new Paciente(id, "Ana", null, null, null, null, null, criadoEm));
+        LocalDate nascimento = LocalDate.of(1990, 5, 20);
 
-        // Associa o UUID de cada paciente ao respectivo objeto Paciente.
-        private final Map<UUID, Paciente> pacientes = new HashMap<>();
+        Paciente atualizado = cadastroService.atualizar(id, "Ana Silva", nascimento,
+                "Feminino", "11999999999", "ana@example.com", "Rua A, 10");
 
-        /**
-         * Armazena o paciente no mapa usando seu identificador como chave.
-         *
-         * @param paciente paciente que será armazenado
-         * @return o mesmo paciente armazenado
-         */
-        @Override
-        public Paciente salvar(Paciente paciente) {
+        assertEquals(id, atualizado.getId());
+        assertEquals(criadoEm, atualizado.getCriadoEm());
+        assertEquals("Ana Silva", atualizado.getNomeCompleto());
+        assertEquals(nascimento, atualizado.getDataNascimento());
+        assertEquals("Feminino", atualizado.getSexo());
+        assertEquals("11999999999", atualizado.getTelefone());
+        assertEquals("ana@example.com", atualizado.getEmail());
+        assertEquals("Rua A, 10", atualizado.getEndereco());
+        assertEquals(1, pacienteRepository.listarTodos().size());
+    }
 
-            // Adiciona o paciente ao mapa.
-            pacientes.put(paciente.getId(), paciente);
+    @Test
+    void deveRejeitarAtualizacaoDePacienteInexistente() {
+        assertThrows(IllegalArgumentException.class, () -> cadastroService.atualizar(
+                UUID.randomUUID(), "Ana", null, null, null, null, null));
+        assertTrue(pacienteRepository.listarTodos().isEmpty());
+    }
 
-            // Devolve o paciente para quem chamou o método.
-            return paciente;
-        }
+    @Test
+    void deveExcluirPacienteCadastrado() {
+        Paciente paciente = cadastroService.cadastrar("Ana Silva");
 
-        /**
-         * Procura um paciente pelo seu identificador.
-         *
-         * @param id identificador do paciente
-         * @return Optional com o paciente encontrado ou vazio, caso não exista
-         */
-        @Override
-        public Optional<Paciente> buscarPorId(UUID id) {
+        cadastroService.excluir(paciente.getId());
 
-            // ofNullable cria um Optional vazio quando o mapa retorna null.
-            return Optional.ofNullable(pacientes.get(id));
-        }
-
-        /**
-         * Informa quantos pacientes estão armazenados durante o teste.
-         *
-         * @return quantidade de pacientes no mapa
-         */
-        int quantidadePacientes() {
-
-            // size() retorna o número de entradas do mapa.
-            return pacientes.size();
-        }
-
-		@Override
-		public List<Paciente> ListarTodos() {
-			// TODO Auto-generated method stub
-			return null;
-		}
-
-		@Override
-		public void excluirPorId(UUID id) {
-			// TODO Auto-generated method stub
-			
-		}
+        assertTrue(pacienteRepository.buscarPorId(paciente.getId()).isEmpty());
     }
 }
