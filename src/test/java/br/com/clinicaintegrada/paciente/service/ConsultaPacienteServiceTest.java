@@ -5,10 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// O mapa associa cada paciente ao seu UUID. Optional representa o resultado da consulta.
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,7 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-// Usamos o paciente e a interface de repositório definidos no domínio do projeto.
+import br.com.clinicaintegrada.infrastructure.InMemoryPacienteRepository;
 import br.com.clinicaintegrada.paciente.domain.Paciente;
 import br.com.clinicaintegrada.paciente.domain.PacienteRepository;
 
@@ -30,7 +27,7 @@ public class ConsultaPacienteServiceTest {
     @BeforeEach
     void setUp() {
         // Reinicia os dados antes de cada teste, independentemente da ordem de execução.
-        pacienteRepository = new RepositorioEmMemoria();
+        pacienteRepository = new InMemoryPacienteRepository();
         consultaService = new ConsultaPacienteService(pacienteRepository);
     }
 
@@ -78,35 +75,15 @@ public class ConsultaPacienteServiceTest {
         assertThrows(NullPointerException.class, () -> new ConsultaPacienteService(null));
     }
 
-    // Implementação local do contrato PacienteRepository para os testes desta classe.
-    private static class RepositorioEmMemoria implements PacienteRepository {
+    @Test
+    void deveListarOsPacientesCadastrados() {
+        assertTrue(consultaService.listarTodos().isEmpty());
 
-        // O UUID é a chave e o objeto Paciente é o valor associado.
-        private final Map<UUID, Paciente> pacientes = new HashMap<>();
+        Paciente paciente = new Paciente(UUID.randomUUID(), "Ana Teste");
+        pacienteRepository.salvar(paciente);
 
-        @Override
-        public Paciente salvar(Paciente paciente) {
-            // Usa o identificador do objeto como chave de consulta.
-            pacientes.put(paciente.getId(), paciente);
-            return paciente;
-        }
-
-        @Override
-        public Optional<Paciente> buscarPorId(UUID id) {
-            // Quando a chave não existe, ofNullable converte o null em Optional.empty().
-            return Optional.ofNullable(pacientes.get(id));
-        }
-
-		@Override
-		public List<Paciente> ListarTodos() {
-			// TODO Auto-generated method stub
-			return null;
-		}
-
-		@Override
-		public void excluirPorId(UUID id) {
-			// TODO Auto-generated method stub
-			
-		}
+        assertEquals(List.of(paciente.getId()), consultaService.listarTodos().stream()
+                .map(Paciente::getId)
+                .toList());
     }
 }
