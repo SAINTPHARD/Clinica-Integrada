@@ -9,5 +9,4 @@ public class ClinicaIntegradaApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(ClinicaIntegradaApplication.class, args);
 	}
-
 }
