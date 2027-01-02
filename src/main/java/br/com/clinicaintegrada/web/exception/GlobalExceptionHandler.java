@@ -10,6 +10,13 @@ import java.util.LinkedHashMap;
 // informações no formato chave e valor.
 import java.util.Map;
 
+// Indica que a busca pelo identificador não encontrou o cadastro.
+import java.util.NoSuchElementException;
+
+// Identificam conflitos de integridade e de atualização simultânea no banco.
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+
 // Representa os códigos de status HTTP.
 import org.springframework.http.HttpStatus;
 
@@ -122,13 +129,42 @@ public class GlobalExceptionHandler {
 	 * @param ex exceção lançada pelo serviço
 	 * @return resposta HTTP 404 com os detalhes do erro
 	 */
-	@ExceptionHandler(IllegalArgumentException.class)
-	public ProblemDetail tratarNaoEncontrado(IllegalArgumentException ex) {
+	@ExceptionHandler({IllegalArgumentException.class, NoSuchElementException.class})
+	public ProblemDetail tratarNaoEncontrado(RuntimeException ex) {
 		ProblemDetail problema = ProblemDetail.forStatusAndDetail(
 				HttpStatus.NOT_FOUND,
 				ex.getMessage());
 
 		problema.setTitle("Recurso não encontrado");
+		return problema;
+	}
+
+	/**
+	 * Retorna HTTP 409 quando a gravação viola uma restrição do banco,
+	 * como a unicidade do e-mail ou do CRM na mesma UF.
+	 * Preserva os dados do cadastro existente e os detalhes internos do SQL.
+	 */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ProblemDetail tratarConflitoDeCadastro() {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+				HttpStatus.CONFLICT,
+				"Os dados informados entram em conflito com um cadastro existente.");
+
+		problema.setTitle("Conflito de cadastro");
+		return problema;
+	}
+
+	/**
+	 * Retorna HTTP 409 se outra transação alterou a versão do cadastro
+	 * entre a consulta e a gravação dos dados.
+	 */
+	@ExceptionHandler(OptimisticLockingFailureException.class)
+	public ProblemDetail tratarAtualizacaoSimultanea() {
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+				HttpStatus.CONFLICT,
+				"O cadastro foi alterado. Consulte os dados atuais antes de tentar novamente.");
+
+		problema.setTitle("Conflito de atualização");
 		return problema;
 	}
 }
